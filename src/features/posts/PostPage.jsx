@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
 import { getPost, listReplies } from '../../api/posts.js';
 import { useMe } from '../auth/useMe.js';
 import { errorMessage } from '../../lib/format.js';
@@ -24,8 +25,8 @@ export default function PostPage() {
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 
-  if (post.isPending) return <p className="muted">Loading…</p>;
-  if (post.isError) return <p className="error">{errorMessage(post.error)}</p>;
+  if (post.isPending) return <p className="text-muted-foreground">Loading…</p>;
+  if (post.isError) return <p className="text-destructive">{errorMessage(post.error)}</p>;
 
   const canInteract = me && !post.data.deleted;
 
@@ -34,10 +35,10 @@ export default function PostPage() {
       <PostCard post={post.data} />
 
       {canInteract && (
-        <div className="row">
-          <button className="link" onClick={() => setQuoting(!quoting)}>
+        <div>
+          <Button variant="outline" size="sm" onClick={() => setQuoting(!quoting)}>
             {quoting ? 'Cancel quote' : 'Quote'}
-          </button>
+          </Button>
         </div>
       )}
       {canInteract && quoting && (
@@ -55,14 +56,14 @@ export default function PostPage() {
         />
       )}
 
-      <h2>Replies</h2>
-      {replies.isError && <p className="error">{errorMessage(replies.error)}</p>}
+      <h2 className="mt-2 text-lg font-semibold">Replies</h2>
+      {replies.isError && <p className="text-destructive">{errorMessage(replies.error)}</p>}
       {replies.data?.pages
         .flatMap((page) => page.items)
         .map((reply) => (
           <PostCard key={reply.postId} post={reply} />
         ))}
-      {replies.data?.pages[0].items.length === 0 && <p className="muted">No replies yet.</p>}
+      {replies.data?.pages[0].items.length === 0 && <p className="text-muted-foreground">No replies yet.</p>}
       <LoadMore query={replies} />
     </>
   );

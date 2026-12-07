@@ -2,6 +2,7 @@
 // actions. Both are idempotent on the server. TODO: a single toggle once profiles include the flag.
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
 import { follow, unfollow } from '../../api/follows.js';
 import { errorMessage } from '../../lib/format.js';
 
@@ -19,15 +20,15 @@ export default function FollowButtons({ userId }) {
   });
 
   return (
-    <div className="row">
-      <button onClick={() => mutation.mutate('follow')} disabled={mutation.isPending}>
+    <div className="flex flex-wrap items-center gap-2">
+      <Button onClick={() => mutation.mutate('follow')} disabled={mutation.isPending}>
         Follow
-      </button>
-      <button className="secondary" onClick={() => mutation.mutate('unfollow')} disabled={mutation.isPending}>
+      </Button>
+      <Button variant="outline" onClick={() => mutation.mutate('unfollow')} disabled={mutation.isPending}>
         Unfollow
-      </button>
-      {status && <span className="muted">{status}</span>}
-      {mutation.isError && <span className="error">{errorMessage(mutation.error)}</span>}
+      </Button>
+      {status && <span className="text-sm text-muted-foreground">{status}</span>}
+      {mutation.isError && <span className="text-sm text-destructive">{errorMessage(mutation.error)}</span>}
     </div>
   );
 }

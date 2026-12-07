@@ -1,6 +1,11 @@
 // Edit your own display name and bio (PATCH /users/me).
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { updateMe } from '../../api/users.js';
 import { errorMessage } from '../../lib/format.js';
 
@@ -21,21 +26,40 @@ export default function EditProfileForm({ me }) {
   });
 
   return (
-    <form
-      className="card form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        mutation.mutate();
-      }}
-    >
-      <h2>Edit profile</h2>
-      <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Display name" />
-      <textarea value={bio} onChange={(event) => setBio(event.target.value)} placeholder="Bio (max 160)" rows={2} />
-      {mutation.isError && <p className="error">{errorMessage(mutation.error)}</p>}
-      {mutation.isSuccess && <p className="muted">Saved.</p>}
-      <button type="submit" disabled={mutation.isPending}>
-        Save
-      </button>
-    </form>
+    <Card>
+      <CardHeader>
+        <CardTitle>Edit profile</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            mutation.mutate();
+          }}
+        >
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="displayName">Display name</Label>
+            <Input id="displayName" value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="bio">Bio</Label>
+            <Textarea
+              id="bio"
+              value={bio}
+              onChange={(event) => setBio(event.target.value)}
+              placeholder="Up to 160 characters"
+            />
+          </div>
+          {mutation.isError && <p className="text-sm text-destructive">{errorMessage(mutation.error)}</p>}
+          <div className="flex items-center gap-3">
+            <Button type="submit" disabled={mutation.isPending}>
+              Save
+            </Button>
+            {mutation.isSuccess && <span className="text-sm text-muted-foreground">Saved.</span>}
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

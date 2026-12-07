@@ -1,0 +1,178 @@
+# UI plan: hooking up the rest of the API
+
+What chirp-service supports that the client doesn't use yet, as of milestones 4 (engagement), 5 (notifications,
+minus real-time) and 6 (DMs, minus real-time). The client currently covers milestones 1–3: auth, profiles, posts
+with replies and quotes, follows, and both timelines.
+
+Step 0 is done; nothing after it is built yet. Work through the rest in the order at the bottom.
+
+## 0. Adopt shadcn/ui (done)
+
+Build everything below with shadcn/ui components on Tailwind CSS v4, so new UI is styled once.
+
+- [x] Tailwind v4 through `@tailwindcss/vite`; the `@` alias for `src/` (`vite.config.js` + `jsconfig.json`).
+- [x] `npx shadcn@latest init -t vite -b radix -p nova`: JavaScript (`"tsx": false` in `components.json`),
+      Radix primitives, the Nova preset (Lucide icons, Geist font). `src/lib/utils.js` re-exports `cn` from
+      shadcn's `cn` package.
+- [x] Theme: black and white, minimal, as shadcn tokens in `src/index.css` (`--primary` is black, white in dark mode; red only for destructive). Dark mode still
+      follows the OS: the `dark` variant is a `prefers-color-scheme` media query, not shadcn's `.dark` class. A
+      light/dark toggle would switch it to the class form (see the comment in `index.css`).
+- [x] Components added: `button`, `card`, `input`, `textarea`, `label` (`src/components/ui/`).
+- [x] Every existing screen converted from the old hand-written CSS classes to these components and Tailwind
+      classes; the old stylesheet is gone. Posts are an `<article>` styled like a card rather than `<Card>`,
+      because an embedded quote nests inside a post.
+- [x] `prettier-plugin-tailwindcss` sorts class names (also inside `cn()` and `cva()`).
+
+Adding more: `npx shadcn@latest add <name> -y` (e.g. `toggle tabs badge dialog sonner skeleton`). The code is
+copied into `src/components/ui/` and is ours to edit; re-run `add` with `--overwrite` to take upstream changes.
+Components each section below will want:
+
+| Section            | Components                                                                  |
+| ------------------ | --------------------------------------------------------------------------- |
+| 2. Engagement      | `toggle`, `tooltip`, lucide icons (Heart, Repeat2, ...)                     |
+| 3. Notifications   | `badge` (unread count), `skeleton`                                          |
+| 4. Likes/bookmarks | `tabs`                                                                      |
+| 5. Follow state    | `button` variants (already added)                                           |
+| 6. Messages        | `scroll-area`, `command` (user picker), `dialog`, `dropdown-menu`, `avatar` |
+| Everywhere         | `sonner` (toasts for mutation errors), `skeleton` (loading)                 |
+
+## 1. Fix: feeds and reposts
+
+The timeline API now returns reposts, and two existing components don't handle them.
+
+- [ ] **Duplicate keys.** `Feed.jsx` keys items by `post.postId`, but a post can appear twice in one feed: as
+      itself and as a repost. Key by `post.repost?.repostId ?? post.postId`.
+- [ ] **Reposts render as plain posts.** `PostCard.jsx` ignores `repost`, so a repost shows as the original author's
+      post at the original time, out of order and with no reposter. When `post.repost` is set, show a line above the
+      header: "🔁 {repost.user.displayName} reposted", linking to `/{repost.user.username}`.
+
+Timeline items are post views plus `repost: { repostId, user, repostedAt }` for a repost, `null` for a plain post.
+
+## 2. Engagement action bar
+
+Every post view (not the embedded `quotedPost`) has:
+
+```
+engagement: { likeCount, repostCount, replyCount, quoteCount, liked, reposted, bookmarked }
+```
+
+`engagement` is `null` on deleted posts. Logged out, the counts are real and every flag is false.
+
+- [ ] `api/engagement.js`:
+  - `like(postId)` / `unlike(postId)`: `POST` / `DELETE /posts/:id/like` → 204
+  - `repost(postId)` / `unrepost(postId)`: `POST` (201 new / 200 existing, `{ repostId, repostedAt }`) /
+    `DELETE /posts/:id/repost`
+  - `bookmark(postId)` / `unbookmark(postId)`: `POST` / `DELETE /posts/:id/bookmark` → 204
+  - All idempotent, so a double click is harmless. Liking/reposting/bookmarking a deleted post is 404; undoing
+    always works.
+- [ ] Action bar in `PostCard` (not when `embedded` or deleted):
+  - Reply count (links to the post page), repost toggle + count, quote count, like toggle + count, bookmark toggle
+    (no count: bookmarks are private).
+  - Highlighted from `liked` / `reposted` / `bookmarked`.
+  - Logged out: show the counts, and make the buttons links to `/login`.
+- [ ] Cache updates. A toggle changes counts wherever the post appears. Pick one:
+  - **Simple:** invalidate `['timeline']`, `['post']`, `['replies']`, `['likes']` and `['bookmarks']` on success.
+  - **Better for a like button:** optimistic update. Patch `engagement` on every cached copy of the post (it can
+    be in several feeds, and twice in one), then roll back on error.
+- [ ] A repost should also refetch `['timeline']`: it adds an item to your profile feed and your followers' home
+      feeds.
+
+## 3. Notifications
+
+Routes (all need login):
+
+| Route                             | Returns                                                                |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| `GET /notifications`              | `{ items, nextCursor }`, newest first                                  |
+| `GET /notifications/unread-count` | `{ count }`                                                            |
+| `PUT /notifications/read`         | 204. Body `{ upTo }`: marks everything at or before that time as read. |
+
+Each item:
+`{ notificationId, type, actor: { userId, username, displayName }, post, createdAt, read }`.
+
+| `type`   | Text                         | `post` is                                 |
+| -------- | ---------------------------- | ----------------------------------------- |
+| `like`   | "{actor} liked your post"    | your post                                 |
+| `repost` | "{actor} reposted your post" | your post                                 |
+| `reply`  | "{actor} replied"            | their reply (its `parentPostId` is yours) |
+| `quote`  | "{actor} quoted your post"   | their quote (embeds yours)                |
+| `follow` | "{actor} followed you"       | `null`                                    |
+
+- [ ] `api/notifications.js`: `listNotifications(cursor)`, `getUnreadCount()`, `markRead(upTo)`.
+- [ ] `/notifications` page: `useInfiniteQuery` + `LoadMore`. One row per item; unread rows highlighted (from
+      `read`). Show the post with `PostCard embedded` (or a short preview); follows link to the actor's profile.
+- [ ] Mark read: once the first page has rendered, call `markRead(items[0].createdAt)`, the newest item _shown_,
+      not "now", so one that arrives meanwhile stays unread. Then invalidate `['notifications', 'unread-count']`.
+      Listing doesn't mark anything read by itself. Marking never moves backward, so calling it again is harmless.
+- [ ] Unread badge in `Layout`'s nav when logged in: `useQuery` on the count with `refetchInterval` ~30–60 s and
+      `refetchOnWindowFocus`. Polling stands in for real-time until the socket layer exists.
+- [ ] Anything that can create a notification for _someone else_ needs no client cache work. Your own count only
+      changes from the server side.
+
+## 4. Likes tab and bookmarks page
+
+- [ ] `GET /users/:username/likes` (public; optional auth for your flags) → `{ items, nextCursor }`, post views
+      with `likedAt`, newest like first. A Posts / Likes tab on `ProfilePage`, reusing `Feed` with query key
+      `['likes', username]`.
+- [ ] `GET /users/me/bookmarks` (login) → the same shape with `bookmarkedAt`. A `/bookmarks` route plus a nav link,
+      reusing `Feed` with `['bookmarks']`. Every item has `bookmarked: true`. Unbookmarking should remove it from
+      this list (invalidate or patch).
+- Route note: `/bookmarks`, `/notifications` and `/messages` are static paths, so they win over `/:username`
+  (see `App.jsx`). The flip side: a user named `bookmarks` would have no reachable profile page, so the backend may
+  want to reserve these usernames.
+
+## 5. Follow state and counts (needs a backend change first)
+
+- [ ] Backend: `GET /users/:username` doesn't say whether you follow them, or how many followers/following they
+      have. The follows store already has `isFollowing` and `countFollows`, unused. Add `isFollowing` (with
+      `optionalAuth`) and `followerCount` / `followingCount` to the profile response.
+- [ ] Client: replace `FollowButtons`' Follow + Unfollow pair with one toggle, and show the counts next to the
+      Followers / Following links. Invalidate `['profile', username]` after a follow change.
+
+## 6. Messages
+
+Ten routes under `/conversations`, all needing login. Non-members get 404.
+
+| Route                                                | Use                                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `POST /conversations` `{ userIds, name? }`           | One user: their direct chat (201 new / 200 existing). Two+: a new group (201). |
+| `GET /conversations`                                 | Inbox: `{ items, nextCursor }`, most recent activity first                     |
+| `GET /conversations/:id`                             | One conversation: participants, `lastReadAt`                                   |
+| `GET /conversations/:id/messages`                    | History, newest first (reverse for display)                                    |
+| `POST /conversations/:id/messages` `{ content }`     | Send (1–1000 characters)                                                       |
+| `DELETE /conversations/:id/messages/:message_id`     | Delete your own message (shows as deleted)                                     |
+| `PUT /conversations/:id/read`                        | Mark read                                                                      |
+| `POST /conversations/:id/participants` `{ userIds }` | Add members (groups, max 20 people)                                            |
+| `DELETE /conversations/:id/participants/me`          | Leave a group                                                                  |
+| `PATCH /conversations/:id` `{ name }`                | Rename a group (`null` clears the name)                                        |
+
+Inbox items: `{ conversationId, kind, name, participants (the others), lastMessage | null, unreadCount,
+lastActivityAt }`. Messages: `{ messageId, conversationId, sender, content, createdAt, deleted }`.
+
+- [ ] `api/messages.js` for the routes above.
+- [ ] `/messages`: the inbox. Name a direct chat after the other person and an unnamed group after its members;
+      show the last message preview and an unread count.
+- [ ] `/messages/:conversationId`: history with "load older" at the top (the API pages backwards), a send box, and
+      delete on your own messages. Call mark-read when it opens and after sending.
+- [ ] New conversation: pick one user for a direct chat (opens the existing one if any), several for a group
+      (optional name). Needs a way to find users. There's no user search route yet, so start with "message" on a
+      profile page, which is enough for direct chats.
+- [ ] Group settings: rename, add members, leave (leaving removes it from your inbox).
+- [ ] An unread total in the nav (sum of the inbox's `unreadCount`, or a dedicated count route later).
+- [ ] Until real-time: poll the open conversation (~5–10 s) and the inbox (~30 s).
+
+## Later: real-time
+
+When the backend's Socket.IO layer lands (milestone 5's "Design real-time layer", see chirp-service's
+`docs/realtime.md`), replace the polling: pushed notifications bump the badge and prepend to the list; pushed
+messages append to the open conversation and update the inbox. Keep the REST fetches for catching up after a
+reconnect.
+
+## Order
+
+1. Feed key and repost line (section 1). Small, and the timeline is wrong without it.
+2. Engagement action bar (2): on every post, the biggest visible payoff.
+3. Notifications page and badge (3). The seed gives `alice` unread ones to test with.
+4. Likes tab and bookmarks page (4): mostly reusing `Feed`.
+5. Follow flag and counts (5): backend first, then the toggle.
+6. Messages (6): the largest piece; best done just before or with real-time.

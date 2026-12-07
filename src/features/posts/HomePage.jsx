@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useMe } from '../auth/useMe.js';
 import { getHomeTimeline } from '../../api/timeline.js';
 import Composer from './Composer.jsx';
@@ -7,16 +8,20 @@ import Feed from '../timeline/Feed.jsx';
 export default function HomePage() {
   const { data: me, isPending } = useMe();
 
-  if (isPending) return <p className="muted">Loading…</p>;
+  if (isPending) return <p className="text-muted-foreground">Loading…</p>;
 
   if (!me) {
     return (
-      <div className="card">
-        <h1>Welcome to Chirp</h1>
-        <p>
-          <Link to="/login">Log in</Link> or <Link to="/register">sign up</Link> to post.
-        </p>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-xl">Welcome to Chirp</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p>
+            <Link to="/login">Log in</Link> or <Link to="/register">sign up</Link> to post.
+          </p>
+        </CardContent>
+      </Card>
     );
   }
 

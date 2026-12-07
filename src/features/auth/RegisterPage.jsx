@@ -1,8 +1,20 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { register } from '../../api/auth.js';
 import { errorMessage } from '../../lib/format.js';
+
+// [name, label, input type, hint]
+const FIELDS = [
+  ['username', 'Username', 'text', '3–15 letters, digits or _'],
+  ['email', 'Email', 'email', null],
+  ['password', 'Password', 'password', '8 or more characters'],
+  ['displayName', 'Display name', 'text', 'Optional: defaults to your username'],
+];
 
 export default function RegisterPage() {
   const [fields, setFields] = useState({ username: '', email: '', password: '', displayName: '' });
@@ -21,37 +33,34 @@ export default function RegisterPage() {
   const update = (event) => setFields({ ...fields, [event.target.name]: event.target.value });
 
   return (
-    <form
-      className="card form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        mutation.mutate(fields);
-      }}
-    >
-      <h1>Sign up</h1>
-      <input
-        name="username"
-        placeholder="Username (3–15 letters, digits, _)"
-        value={fields.username}
-        onChange={update}
-        autoFocus
-      />
-      <input name="email" type="email" placeholder="Email" value={fields.email} onChange={update} />
-      <input
-        name="password"
-        type="password"
-        placeholder="Password (8+ characters)"
-        value={fields.password}
-        onChange={update}
-      />
-      <input name="displayName" placeholder="Display name (optional)" value={fields.displayName} onChange={update} />
-      {mutation.isError && <p className="error">{errorMessage(mutation.error)}</p>}
-      <button type="submit" disabled={mutation.isPending}>
-        Sign up
-      </button>
-      <p>
-        Have an account? <Link to="/login">Log in</Link>
-      </p>
-    </form>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-xl">Sign up</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            mutation.mutate(fields);
+          }}
+        >
+          {FIELDS.map(([name, label, type, hint], i) => (
+            <div key={name} className="flex flex-col gap-2">
+              <Label htmlFor={name}>{label}</Label>
+              <Input id={name} name={name} type={type} value={fields[name]} onChange={update} autoFocus={i === 0} />
+              {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+            </div>
+          ))}
+          {mutation.isError && <p className="text-sm text-destructive">{errorMessage(mutation.error)}</p>}
+          <Button type="submit" disabled={mutation.isPending}>
+            Sign up
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            Have an account? <Link to="/login">Log in</Link>
+          </p>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

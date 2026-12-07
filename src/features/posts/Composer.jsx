@@ -1,6 +1,10 @@
 // Text box for a new post, a reply (parentPostId) or a quote (quotedPostId).
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import { createPost } from '../../api/posts.js';
 import { errorMessage } from '../../lib/format.js';
 
@@ -23,28 +27,32 @@ export default function Composer({ parentPostId, quotedPostId, placeholder = "Wh
   const length = content.trim().length;
 
   return (
-    <form
-      className="card composer"
-      onSubmit={(event) => {
-        event.preventDefault();
-        mutation.mutate();
-      }}
-    >
-      <textarea
-        value={content}
-        onChange={(event) => setContent(event.target.value)}
-        placeholder={placeholder}
-        rows={3}
-      />
-      <div className="row">
-        <span className={length > MAX_LENGTH ? 'error' : 'muted'}>
-          {length}/{MAX_LENGTH}
-        </span>
-        <button type="submit" disabled={mutation.isPending || length === 0 || length > MAX_LENGTH}>
-          Post
-        </button>
-      </div>
-      {mutation.isError && <p className="error">{errorMessage(mutation.error)}</p>}
-    </form>
+    <Card>
+      <CardContent>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            mutation.mutate();
+          }}
+        >
+          <Textarea
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            placeholder={placeholder}
+            className="min-h-20"
+          />
+          <div className="flex items-center justify-between gap-3">
+            <span className={cn('text-sm', length > MAX_LENGTH ? 'text-destructive' : 'text-muted-foreground')}>
+              {length}/{MAX_LENGTH}
+            </span>
+            <Button type="submit" disabled={mutation.isPending || length === 0 || length > MAX_LENGTH}>
+              Post
+            </Button>
+          </div>
+          {mutation.isError && <p className="text-sm text-destructive">{errorMessage(mutation.error)}</p>}
+        </form>
+      </CardContent>
+    </Card>
   );
 }

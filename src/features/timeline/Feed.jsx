@@ -14,11 +14,11 @@ export default function Feed({ queryKey, fetchPage, emptyText }) {
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 
-  if (feed.isPending) return <p className="muted">Loading…</p>;
-  if (feed.isError) return <p className="error">{errorMessage(feed.error)}</p>;
+  if (feed.isPending) return <p className="text-muted-foreground">Loading…</p>;
+  if (feed.isError) return <p className="text-destructive">{errorMessage(feed.error)}</p>;
 
   const posts = feed.data.pages.flatMap((page) => page.items);
-  if (posts.length === 0) return <p className="muted">{emptyText}</p>;
+  if (posts.length === 0) return <p className="text-muted-foreground">{emptyText}</p>;
 
   return (
     <>

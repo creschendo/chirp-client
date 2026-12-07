@@ -1,182 +1,106 @@
-/* Minimal styling: one column, cards, light and dark themes. */
+/* Tailwind CSS v4 + shadcn/ui. Components are styled with Tailwind classes that read the tokens below
+   (bg-primary, text-muted-foreground, border-border, ...). Change the look here, not in the components. */
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/geist';
+
+/* dark: variants follow the OS setting, like the app always has. To add a light/dark toggle later, switch this to
+   the class form, (&:is(.dark *)), and toggle a .dark class on <html> (shadcn's Vite dark-mode guide). */
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+/* Black and white, minimal: the page and cards share one color and cards are set apart by a thin border, not a
+   shade. primary is black (white in dark mode) for buttons and focus rings. The only color is destructive red, kept so
+   errors and Delete still stand out. */
 :root {
-  --bg: #f5f6f8;
-  --card: #ffffff;
-  --text: #16181c;
-  --muted: #6b7280;
-  --border: #e3e5e8;
-  --accent: #1d9bf0;
-  --danger: #d4183d;
   color-scheme: light dark;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  line-height: 1.45;
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #0a0a0a;
+  --primary-foreground: #fafafa;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --accent: #f5f5f5;
+  --accent-foreground: #0a0a0a;
+  --destructive: #dc2626;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #a3a3a3;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1115;
-    --card: #181b21;
-    --text: #e7e9ea;
-    --muted: #8b9199;
-    --border: #2a2e35;
+    --background: #0a0a0a;
+    --foreground: #fafafa;
+    --card: #0a0a0a;
+    --card-foreground: #fafafa;
+    --popover: #171717;
+    --popover-foreground: #fafafa;
+    --primary: #fafafa;
+    --primary-foreground: #0a0a0a;
+    --secondary: #262626;
+    --secondary-foreground: #fafafa;
+    --muted: #262626;
+    --muted-foreground: #a3a3a3;
+    --accent: #262626;
+    --accent-foreground: #fafafa;
+    --destructive: #f87171;
+    --border: #262626;
+    --input: #262626;
+    --ring: #737373;
   }
 }
 
-* {
-  box-sizing: border-box;
+/* Exposes the tokens to Tailwind as colors (bg-card, text-muted-foreground, ...), radii and the font. */
+@theme inline {
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-}
-
-a {
-  color: var(--accent);
-  text-decoration: none;
-}
-a:hover {
-  text-decoration: underline;
-}
-
-.app {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 0 16px 48px;
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 0;
-}
-.nav .brand {
-  font-weight: 700;
-  font-size: 1.25rem;
-  margin-right: auto;
-  color: var(--text);
-}
-
-.card,
-.post {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 12px;
-}
-.post.embedded {
-  margin: 8px 0 0;
-  padding: 12px;
-}
-.post header {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-.post .author {
-  color: var(--text);
-}
-.post .content {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  margin: 8px 0 0;
-}
-.post.deleted {
-  color: var(--muted);
-  font-style: italic;
-}
-.post footer {
-  margin-top: 8px;
-}
-
-.form,
-.composer {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.form h1,
-.form h2 {
-  margin: 0;
-}
-
-input,
-textarea {
-  font: inherit;
-  color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px;
-  width: 100%;
-}
-textarea {
-  resize: vertical;
-}
-
-button {
-  font: inherit;
-  border: none;
-  border-radius: 999px;
-  padding: 8px 16px;
-  background: var(--accent);
-  color: #fff;
-  cursor: pointer;
-}
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-button.secondary {
-  background: transparent;
-  color: var(--text);
-  border: 1px solid var(--border);
-}
-button.link {
-  background: none;
-  color: var(--accent);
-  padding: 0;
-}
-button.danger {
-  color: var(--danger);
-}
-.load-more {
-  display: block;
-  margin: 12px auto;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.user-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.user-list li {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.muted {
-  color: var(--muted);
-}
-.small {
-  font-size: 0.875rem;
-}
-.error {
-  color: var(--danger);
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  /* Plain links in text ("Sign up", "a post") are the text color, marked by a light underline that darkens on hover.
+     Links that are obviously links by position (names, timestamps) opt out with no-underline hover:underline. Links
+     rendered as shadcn components (<Button asChild>) carry data-slot and keep the component's own styles. */
+  a:not([data-slot]) {
+    @apply text-foreground underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground;
+  }
 }

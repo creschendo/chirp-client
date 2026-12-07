@@ -40,8 +40,25 @@ src/
     posts/            home, composer, post card, post page with replies
     timeline/         Feed: the home timeline and a profile's posts, with "load more"
   components/         shared UI (layout, "load more")
-  lib/                small helpers (formatting)
+    ui/               shadcn/ui components (generated, then ours to edit)
+  lib/                small helpers (formatting; utils.js has cn() for class names)
+  index.css           Tailwind + the theme tokens (colors, radius, font, dark mode)
 ```
+
+## Styling
+
+[shadcn/ui](https://ui.shadcn.com) components on Tailwind CSS v4, in plain JavaScript (`components.json` has
+`"tsx": false`).
+
+- Use components from `@/components/ui/...` and Tailwind classes; there's no hand-written CSS per component.
+- The look is black and white, minimal: colors are tokens in `src/index.css` (`bg-card`, `text-muted-foreground`,
+  `bg-primary` is black, white in dark mode). The only color is `text-destructive` red, for errors and Delete.
+  Change the look there.
+- Links in text are underlined lightly; names and timestamps opt out with `no-underline hover:underline`.
+- Dark mode follows the OS setting (`dark:` is a `prefers-color-scheme` media query).
+- Add a component: `npx shadcn@latest add <name> -y`. It lands in `src/components/ui/`.
+- Prettier sorts Tailwind classes (`prettier-plugin-tailwindcss`); run `npm run format`.
+- `@/` means `src/` (set in `vite.config.js` and `jsconfig.json`).
 
 ## How auth works here
 
@@ -64,4 +81,4 @@ your display name (EditProfileForm).
 ## Not built yet
 
 - Follow state on profiles: the API has no "you follow them" flag yet, so profiles show both Follow and Unfollow
-- Counts, likes, reposts, notifications, messages
+- Counts, likes, reposts, bookmarks, notifications, messages: planned in [docs/ui-plan.md](docs/ui-plan.md)

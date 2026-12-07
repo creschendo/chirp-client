@@ -1,9 +1,18 @@
 // One post view. Deleted posts keep their place (threads and quotes still point at them) but show no content.
+// A plain article styled like a shadcn Card rather than <Card>: posts nest (an embedded quote inside a post), and the
+// embedded one is a smaller, flatter box.
 import { Link } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { deletePost } from '../../api/posts.js';
 import { useMe } from '../auth/useMe.js';
 import { formatTime, errorMessage } from '../../lib/format.js';
+
+const box = (embedded) =>
+  embedded
+    ? 'mt-2 rounded-lg border p-3 text-sm'
+    : 'rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10';
 
 export default function PostCard({ post, embedded = false }) {
   const { data: me } = useMe();
@@ -18,8 +27,10 @@ export default function PostCard({ post, embedded = false }) {
 
   if (post.deleted) {
     return (
-      <article className={embedded ? 'post embedded deleted' : 'post deleted'}>
-        <Link to={`/posts/${post.postId}`}>This post was deleted.</Link>
+      <article className={cn(box(embedded), 'text-muted-foreground italic')}>
+        <Link to={`/posts/${post.postId}`} className="text-muted-foreground no-underline hover:underline">
+          This post was deleted.
+        </Link>
       </article>
     );
   }
@@ -27,34 +38,44 @@ export default function PostCard({ post, embedded = false }) {
   const isMine = me && me.userId === post.author.userId;
 
   return (
-    <article className={embedded ? 'post embedded' : 'post'}>
-      <header>
-        <Link to={`/${post.author.username}`} className="author">
-          <strong>{post.author.displayName}</strong> <span className="muted">@{post.author.username}</span>
+    <article className={box(embedded)}>
+      <header className="flex items-baseline justify-between gap-2">
+        <Link to={`/${post.author.username}`} className="truncate no-underline hover:underline">
+          <span className="font-semibold">{post.author.displayName}</span>{' '}
+          <span className="text-muted-foreground">@{post.author.username}</span>
         </Link>
-        <Link to={`/posts/${post.postId}`} className="muted time">
+        <Link
+          to={`/posts/${post.postId}`}
+          className="shrink-0 text-sm text-muted-foreground no-underline hover:underline"
+        >
           {formatTime(post.createdAt)}
         </Link>
       </header>
       {post.parentPostId && !embedded && (
-        <p className="muted small">
+        <p className="text-sm text-muted-foreground">
           Replying to <Link to={`/posts/${post.parentPostId}`}>a post</Link>
         </p>
       )}
-      <p className="content">{post.content}</p>
+      <p className="mt-2 break-words whitespace-pre-wrap">{post.content}</p>
       {/* One level of quote is embedded; a quote inside it is only linked. */}
       {post.quotedPost && <PostCard post={post.quotedPost} embedded />}
       {embedded && post.quotedPostId && (
-        <p className="muted small">
+        <p className="mt-1 text-xs text-muted-foreground">
           Quoting <Link to={`/posts/${post.quotedPostId}`}>another post</Link>
         </p>
       )}
       {isMine && !embedded && (
-        <footer>
-          <button className="link danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
+        <footer className="mt-2 flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive"
+            onClick={() => remove.mutate()}
+            disabled={remove.isPending}
+          >
             Delete
-          </button>
-          {remove.isError && <span className="error">{errorMessage(remove.error)}</span>}
+          </Button>
+          {remove.isError && <span className="text-sm text-destructive">{errorMessage(remove.error)}</span>}
         </footer>
       )}
     </article>

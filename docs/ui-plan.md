@@ -4,7 +4,7 @@ What chirp-service supports that the client doesn't use yet, as of milestones 4 
 minus real-time) and 6 (DMs, minus real-time). The client currently covers milestones 1–3: auth, profiles, posts
 with replies and quotes, follows, and both timelines.
 
-Step 0 is done; nothing after it is built yet. Work through the rest in the order at the bottom.
+Steps 0 and 1 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
 
 ## 0. Adopt shadcn/ui (done)
 
@@ -36,15 +36,16 @@ Components each section below will want:
 | 6. Messages        | `scroll-area`, `command` (user picker), `dialog`, `dropdown-menu`, `avatar` |
 | Everywhere         | `sonner` (toasts for mutation errors), `skeleton` (loading)                 |
 
-## 1. Fix: feeds and reposts
+## 1. Fix: feeds and reposts (done)
 
 The timeline API now returns reposts, and two existing components don't handle them.
 
-- [ ] **Duplicate keys.** `Feed.jsx` keys items by `post.postId`, but a post can appear twice in one feed: as
+- [x] **Duplicate keys.** `Feed.jsx` keys items by `post.postId`, but a post can appear twice in one feed: as
       itself and as a repost. Key by `post.repost?.repostId ?? post.postId`.
-- [ ] **Reposts render as plain posts.** `PostCard.jsx` ignores `repost`, so a repost shows as the original author's
+- [x] **Reposts render as plain posts.** `PostCard.jsx` ignores `repost`, so a repost shows as the original author's
       post at the original time, out of order and with no reposter. When `post.repost` is set, show a line above the
-      header: "🔁 {repost.user.displayName} reposted", linking to `/{repost.user.username}`.
+      header: "🔁 {repost.user.displayName} reposted", linking to `/{repost.user.username}`. Built as `RepostedBy`
+      in `PostCard.jsx` (a Lucide `Repeat2` icon; "You reposted" for your own). The post keeps its own time.
 
 Timeline items are post views plus `repost: { repostId, user, repostedAt }` for a repost, `null` for a plain post.
 

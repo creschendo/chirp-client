@@ -1,8 +1,11 @@
 // One post view. Deleted posts keep their place (threads and quotes still point at them) but show no content.
 // A plain article styled like a shadcn Card rather than <Card>: posts nest (an embedded quote inside a post), and the
 // embedded one is a smaller, flatter box.
+// Timeline items can be reposts: the same post view plus repost: { repostId, user, repostedAt } (null for a plain
+// post). A repost shows the original post as usual, under a "reposted" line naming who reposted it.
 import { Link } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Repeat2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { deletePost } from '../../api/posts.js';
@@ -39,6 +42,7 @@ export default function PostCard({ post, embedded = false }) {
 
   return (
     <article className={box(embedded)}>
+      {post.repost && !embedded && <RepostedBy repost={post.repost} me={me} />}
       <header className="flex items-baseline justify-between gap-2">
         <Link to={`/${post.author.username}`} className="truncate no-underline hover:underline">
           <span className="font-semibold">{post.author.displayName}</span>{' '}
@@ -79,5 +83,20 @@ export default function PostCard({ post, embedded = false }) {
         </footer>
       )}
     </article>
+  );
+}
+
+// "Bob reposted" (or "You reposted") above a reposted post, linking to the reposter's profile. The time on the post
+// stays the original post's; the repost's own time only decides where the item sits in the feed.
+function RepostedBy({ repost, me }) {
+  const isMe = me && me.userId === repost.user.userId;
+  return (
+    <p className="mb-2 flex items-center gap-1.5 text-sm text-muted-foreground">
+      <Repeat2 className="size-4" aria-hidden="true" />
+      <Link to={`/${repost.user.username}`} className="font-medium text-muted-foreground no-underline hover:underline">
+        {isMe ? 'You' : repost.user.displayName}
+      </Link>{' '}
+      reposted
+    </p>
   );
 }

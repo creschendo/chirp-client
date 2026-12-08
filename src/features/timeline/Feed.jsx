@@ -22,8 +22,9 @@ export default function Feed({ queryKey, fetchPage, emptyText }) {
 
   return (
     <>
+      {/* A post can be in a feed twice, as itself and as a repost, so a repost is keyed by its own id. */}
       {posts.map((post) => (
-        <PostCard key={post.postId} post={post} />
+        <PostCard key={post.repost?.repostId ?? post.postId} post={post} />
       ))}
       <LoadMore query={feed} />
     </>

@@ -4,7 +4,7 @@ What chirp-service supports that the client doesn't use yet, as of milestones 4 
 minus real-time) and 6 (DMs, minus real-time). The client currently covers milestones 1–3: auth, profiles, posts
 with replies and quotes, follows, and both timelines.
 
-Steps 0–2 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
+Steps 0–3 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
 
 ## 0. Adopt shadcn/ui (done)
 
@@ -83,7 +83,7 @@ engagement: { likeCount, repostCount, replyCount, quoteCount, liked, reposted, b
 - [x] A repost should also refetch `['timeline']`: it adds an item to your profile feed and your followers' home
       feeds.
 
-## 3. Notifications
+## 3. Notifications (done)
 
 Routes (all need login):
 
@@ -104,16 +104,24 @@ Each item:
 | `quote`  | "{actor} quoted your post"   | their quote (embeds yours)                |
 | `follow` | "{actor} followed you"       | `null`                                    |
 
-- [ ] `api/notifications.js`: `listNotifications(cursor)`, `getUnreadCount()`, `markRead(upTo)`.
-- [ ] `/notifications` page: `useInfiniteQuery` + `LoadMore`. One row per item; unread rows highlighted (from
+- [x] `api/notifications.js`: `listNotifications(cursor)`, `getUnreadCount()`, `markRead(upTo)`.
+- [x] `/notifications` page: `useInfiniteQuery` + `LoadMore`. One row per item; unread rows highlighted (from
       `read`). Show the post with `PostCard embedded` (or a short preview); follows link to the actor's profile.
-- [ ] Mark read: once the first page has rendered, call `markRead(items[0].createdAt)`, the newest item _shown_,
+- [x] Mark read: once the first page has rendered, call `markRead(items[0].createdAt)`, the newest item _shown_,
       not "now", so one that arrives meanwhile stays unread. Then invalidate `['notifications', 'unread-count']`.
       Listing doesn't mark anything read by itself. Marking never moves backward, so calling it again is harmless.
-- [ ] Unread badge in `Layout`'s nav when logged in: `useQuery` on the count with `refetchInterval` ~30–60 s and
+- [x] Unread badge in `Layout`'s nav when logged in: `useQuery` on the count with `refetchInterval` ~30–60 s and
       `refetchOnWindowFocus`. Polling stands in for real-time until the socket layer exists.
-- [ ] Anything that can create a notification for _someone else_ needs no client cache work. Your own count only
+- [x] Anything that can create a notification for _someone else_ needs no client cache work. Your own count only
       changes from the server side.
+- Built: `api/notifications.js`, `features/notifications/useUnreadCount.js` (`['notifications', 'unread-count']`,
+  polled every 30 s and on window focus, only when logged in), `features/notifications/NotificationsPage.jsx`
+  (`['notifications', 'list']`; logged out redirects to `/login`; a type icon, "{actor} {text}", the time and a dot
+  on unread rows, which also get a grey background; the post as `PostCard embedded`). The mark-read call is skipped
+  when the newest item is already read. The list keeps this visit's highlights until it's next fetched. The badge is
+  shadcn `badge` on a bell icon in `Layout`'s nav, capped at 99+.
+- Not done: the open page doesn't pick up new notifications until it's revisited (the badge does). Real-time, or
+  polling the list, would fix that.
 
 ## 4. Likes tab and bookmarks page
 

@@ -1,8 +1,11 @@
 // Page frame: nav bar on top, the current route below, in one centered column.
 import { Link, Outlet, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { Bell } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useMe } from '../features/auth/useMe.js';
+import { useUnreadCount } from '../features/notifications/useUnreadCount.js';
 import { logout } from '../api/auth.js';
 
 export default function Layout() {
@@ -24,6 +27,7 @@ export default function Layout() {
         </Link>
         {me ? (
           <>
+            <NotificationsLink />
             <Button variant="ghost" asChild>
               <Link to={`/${me.username}`}>@{me.username}</Link>
             </Button>
@@ -46,5 +50,23 @@ export default function Layout() {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+// Bell icon linking to /notifications, with the unread count on it (hidden at 0, capped at 99+).
+function NotificationsLink() {
+  const { data: count = 0 } = useUnreadCount();
+  const label = count > 0 ? `Notifications (${count} unread)` : 'Notifications';
+  return (
+    <Button variant="ghost" size="icon" className="relative" asChild>
+      <Link to="/notifications" aria-label={label} title={label}>
+        <Bell aria-hidden="true" />
+        {count > 0 && (
+          <Badge className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] tabular-nums" aria-hidden="true">
+            {count > 99 ? '99+' : count}
+          </Badge>
+        )}
+      </Link>
+    </Button>
   );
 }

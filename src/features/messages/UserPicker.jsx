@@ -1,77 +1,58 @@
-// Pick people for a new conversation or to add to a group. There's no user search route yet, so: type a username and
-// add it (looked up with GET /users/:username), or click one of the people you follow. Picked people show as chips.
+// Pick people for a new conversation or to add to a group. Type to search by username or display name (GET /users?q=,
+// best matches first); with the box empty, the people you follow are offered instead. Picked people show as chips.
 // selected: [{ userId, username, displayName }]; exclude: user ids that can't be picked (you, current members).
-import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getProfile } from '../../api/users.js';
+import { searchUsers } from '../../api/users.js';
 import { listFollows } from '../../api/follows.js';
 import { errorMessage } from '../../lib/format.js';
 
-export default function UserPicker({ me, selected, onChange, exclude = [] }) {
-  const queryClient = useQueryClient();
-  const [username, setUsername] = useState('');
-  const [error, setError] = useState(null);
-  const [looking, setLooking] = useState(false);
+// The search waits this long after the last keystroke, so typing "alice" is one request, not five.
+const DEBOUNCE_MS = 250;
 
-  // The first page of people you follow, as quick picks. Under ['follows'], so following someone refreshes it.
+function useDebounced(value, delay) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
+export default function UserPicker({ me, selected, onChange, exclude = [] }) {
+  const [text, setText] = useState('');
+  const q = useDebounced(text.trim().replace(/^@/, '').trim(), DEBOUNCE_MS);
+  const searching = q.length > 0;
+
+  const results = useQuery({
+    queryKey: ['user-search', q.toLowerCase()],
+    queryFn: () => searchUsers(q),
+    enabled: searching,
+    placeholderData: keepPreviousData, // keep the last results on screen while the next ones load
+    staleTime: 30_000,
+  });
+  // The first page of people you follow, for an empty box. Under ['follows'], so following someone refreshes it.
   const following = useQuery({
     queryKey: ['follows', 'following', me.username.toLowerCase(), 'first-page'],
     queryFn: () => listFollows(me.username, 'following', null),
+    enabled: !searching,
   });
 
-  const taken = new Set([...exclude, ...selected.map((user) => user.userId)]);
-  const add = (user) => {
-    if (!taken.has(user.userId)) {
-      onChange([...selected, { userId: user.userId, username: user.username, displayName: user.displayName }]);
-    }
-  };
+  const taken = new Set([me.userId, ...exclude, ...selected.map((user) => user.userId)]);
+  const source = searching ? results : following;
+  const options = (source.data?.items ?? []).filter((user) => !taken.has(user.userId));
 
-  async function addByUsername(event) {
-    event.preventDefault();
-    const name = username.trim().replace(/^@/, '');
-    if (!name) return;
-    setLooking(true);
-    setError(null);
-    try {
-      const user = await queryClient.fetchQuery({
-        queryKey: ['profile', name.toLowerCase()],
-        queryFn: () => getProfile(name),
-      });
-      if (user.userId === me.userId) setError("That's you.");
-      else if (taken.has(user.userId)) setError(`@${user.username} is already in.`);
-      else {
-        add(user);
-        setUsername('');
-      }
-    } catch (err) {
-      setError(err.status === 404 ? `No user @${name}.` : errorMessage(err));
-    } finally {
-      setLooking(false);
-    }
+  function pick(user) {
+    if (taken.has(user.userId)) return;
+    onChange([...selected, { userId: user.userId, username: user.username, displayName: user.displayName }]);
+    setText('');
   }
-
-  const suggestions = (following.data?.items ?? []).filter((user) => !taken.has(user.userId));
 
   return (
     <div className="flex flex-col gap-3">
-      {/* A div, not a nested <form>: this sits inside the page's own form. Enter in the box still adds. */}
-      <div className="flex gap-2">
-        <Input
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-          onKeyDown={(event) => event.key === 'Enter' && addByUsername(event)}
-          placeholder="Username"
-          aria-label="Add by username"
-        />
-        <Button type="button" variant="outline" onClick={addByUsername} disabled={looking || !username.trim()}>
-          Add
-        </Button>
-      </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-
       {selected.length > 0 && (
         <ul className="flex flex-wrap gap-2" aria-label="Picked">
           {selected.map((user) => (
@@ -92,18 +73,50 @@ export default function UserPicker({ me, selected, onChange, exclude = [] }) {
         </ul>
       )}
 
-      {suggestions.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted-foreground">People you follow</p>
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((user) => (
-              <Button key={user.userId} type="button" variant="outline" size="sm" onClick={() => add(user)}>
-                {user.displayName}
-              </Button>
+      {/* Enter picks the top result rather than submitting the page's form. */}
+      <Input
+        type="search"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (searching && options[0]) pick(options[0]);
+          }
+        }}
+        placeholder="Search people"
+        aria-label="Search people"
+        autoComplete="off"
+      />
+
+      <div className="flex flex-col gap-1">
+        <p className="text-sm text-muted-foreground">{searching ? 'Results' : 'People you follow'}</p>
+        {source.isError && <p className="text-sm text-destructive">{errorMessage(source.error)}</p>}
+        {source.isPending && source.fetchStatus !== 'idle' && (
+          <p className="text-sm text-muted-foreground">Searching…</p>
+        )}
+        {source.isSuccess && options.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            {searching ? `No one else matches “${q}”.` : 'Search for someone above.'}
+          </p>
+        )}
+        {options.length > 0 && (
+          <ul className="flex flex-col">
+            {options.map((user) => (
+              <li key={user.userId}>
+                <button
+                  type="button"
+                  onClick={() => pick(user)}
+                  className="flex w-full items-baseline gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                >
+                  <span className="truncate font-medium">{user.displayName}</span>
+                  <span className="truncate text-sm text-muted-foreground">@{user.username}</span>
+                </button>
+              </li>
             ))}
-          </div>
-        </div>
-      )}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

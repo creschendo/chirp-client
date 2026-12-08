@@ -183,8 +183,8 @@ lastActivityAt }`. Messages: `{ messageId, conversationId, sender, content, crea
 - [x] `/messages/:conversationId`: history with "load older" at the top (the API pages backwards), a send box, and
       delete on your own messages. Call mark-read when it opens and after sending.
 - [x] New conversation: pick one user for a direct chat (opens the existing one if any), several for a group
-      (optional name). Needs a way to find users. There's no user search route yet, so start with "message" on a
-      profile page, which is enough for direct chats.
+      (optional name). Finding people uses `GET /users?q=` (added to chirp-service for this), plus "message" on a
+      profile page.
 - [x] Group settings: rename, add members, leave (leaving removes it from your inbox).
 - [x] An unread total in the nav (sum of the inbox's `unreadCount`, or a dedicated count route later).
 - [x] Until real-time: poll the open conversation (~5–10 s) and the inbox (~30 s).
@@ -198,15 +198,15 @@ lastActivityAt }`. Messages: `{ messageId, conversationId, sender, content, crea
     on hover for your own (optimistic), a send box (Enter sends, Shift+Enter is a new line, a count near 1000).
     Marks read when a newer message from someone else shows up; sending is already read.
   - `NewConversationPage` (`/messages/new`) and `GroupSettings` (rename or clear, members, add, leave with a
-    confirm step) share `UserPicker`: type a username (looked up with `GET /users/:username`) or click someone you
-    follow, since there's no user search route.
+    confirm step) share `UserPicker`: a search box (`GET /users?q=`, by username or display name, best matches
+    first; waits 250 ms after typing stops; Enter picks the top result). With the box empty it offers the first page
+    of people you follow.
   - `MessageButton` on profiles opens (or creates) your direct chat.
   - `names.js`: conversation titles ("Bob", "Bob, Carol and Dan", or the group's name) and sender names.
   - `useMessagesUnread`: the nav badge, summing `unreadCount` over the inbox's first 100 conversations. Anything that
     invalidates `['conversations']` refreshes it. The nav's icon links now share one `IconLink` in `Layout`.
   - `features/auth/RequireLogin.jsx`: the logged-out redirect, used by the messages pages.
-- Not done: a new message scrolls you to the bottom even if you'd scrolled up to read; no day separators; a user
-  search route would make picking people easier.
+- Not done: a new message scrolls you to the bottom even if you'd scrolled up to read; no day separators.
 
 ## Later: real-time
 
@@ -286,8 +286,8 @@ Nothing here has been checked in a browser yet.
 - Polling refetches every loaded page of history every 5 s, so a long, scrolled-back conversation costs more each
   time. Real-time replaces this.
 - The nav's unread total adds up the inbox's first 100 conversations only.
-- Picking people means typing an exact username or choosing from the first page of people you follow; there's no
-  user search route.
+- Search shows the top 10 matches only, with no "more" (the route has no pages), and the results list has no
+  arrow-key navigation: Enter takes the top result, otherwise click or Tab to one.
 - A direct chat opened from a profile but never used doesn't appear in the inbox (the backend hides empty direct
   chats), so the only way back is the profile's Message button.
 - Groups: no removing other members and no admins (both deferred on the backend). Leaving asks for confirmation;

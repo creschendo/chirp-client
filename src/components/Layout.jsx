@@ -1,7 +1,7 @@
 // Page frame: nav bar on top, the current route below, in one centered column.
 import { Link, Outlet, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, Bookmark, MessageSquare } from 'lucide-react';
+import { Bell, Bird, Bookmark, MessageSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useMe } from '../features/auth/useMe.js';
@@ -23,7 +23,8 @@ export default function Layout() {
   return (
     <div className="mx-auto max-w-2xl px-4 pb-12">
       <nav className="flex items-center gap-2 py-4">
-        <Link to="/" className="mr-auto text-xl font-bold tracking-tight no-underline">
+        <Link to="/" className="mr-auto flex items-center gap-2 text-xl font-bold tracking-tight no-underline">
+          <Bird className="size-6" aria-hidden="true" />
           Chirp
         </Link>
         {me ? (

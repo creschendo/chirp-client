@@ -4,7 +4,7 @@ What chirp-service supports that the client doesn't use yet, as of milestones 4 
 minus real-time) and 6 (DMs, minus real-time). The client currently covers milestones 1–3: auth, profiles, posts
 with replies and quotes, follows, and both timelines.
 
-Steps 0–4 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
+Steps 0–5 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
 
 ## 0. Adopt shadcn/ui (done)
 
@@ -141,13 +141,21 @@ Each item:
   (see `App.jsx`). The flip side: a user named `bookmarks` would have no reachable profile page, so the backend may
   want to reserve these usernames.
 
-## 5. Follow state and counts (needs a backend change first)
+## 5. Follow state and counts (done)
 
-- [ ] Backend: `GET /users/:username` doesn't say whether you follow them, or how many followers/following they
+- [x] Backend: `GET /users/:username` doesn't say whether you follow them, or how many followers/following they
       have. The follows store already has `isFollowing` and `countFollows`, unused. Add `isFollowing` (with
       `optionalAuth`) and `followerCount` / `followingCount` to the profile response.
-- [ ] Client: replace `FollowButtons`' Follow + Unfollow pair with one toggle, and show the counts next to the
+- [x] Client: replace `FollowButtons`' Follow + Unfollow pair with one toggle, and show the counts next to the
       Followers / Following links. Invalidate `['profile', username]` after a follow change.
+- Built: the profile route now uses `optionalAuth` and returns `followerCount`, `followingCount` and `isFollowing`
+  (`false` logged out and on your own profile), from the users service calling the follows store; API tests cover
+  it. Client: `features/profile/FollowButton.jsx` replaces `FollowButtons`. It's optimistic like the engagement
+  toggles (patches `isFollowing` and `followerCount` on the profile, rolls back on error), reads "Unfollow" on hover
+  when you follow them, and links to `/login` when logged out. Afterwards it refetches `['profile']` (your own
+  following count changes too), `['follows']` and `['timeline']`. The counts sit in the profile card as
+  "12 Following" and "3 Followers" links.
+- Not done: follower/following lists still have no per-row follow state or button.
 
 ## 6. Messages
 

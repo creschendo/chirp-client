@@ -1,4 +1,6 @@
 // A post, its direct replies (oldest first, paginated), and boxes to reply to or quote it.
+// Three looks so they don't blur together: the post itself is a 'focus' card with larger text; below it one bordered
+// thread box holds the reply box (a grey strip, no card) and the replies as divided rows.
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,7 +42,7 @@ export default function PostPage() {
   return (
     <>
       {/* The post this page is about: not clickable, there is nowhere further to go. */}
-      <PostCard post={post.data} linked={false} />
+      <PostCard post={post.data} linked={false} variant="focus" />
 
       {canInteract && (
         <div>
@@ -56,23 +58,35 @@ export default function PostPage() {
           onPosted={(quote) => navigate(`/posts/${quote.postId}`)}
         />
       )}
-      {canInteract && (
-        <Composer
-          parentPostId={postId}
-          placeholder="Post your reply"
-          onPosted={() => queryClient.invalidateQueries({ queryKey: ['replies', postId] })}
-        />
-      )}
 
-      <h2 className="mt-2 text-lg font-semibold">Replies</h2>
-      {replies.isError && <p className="text-destructive">{errorMessage(replies.error)}</p>}
-      {replies.data?.pages
-        .flatMap((page) => page.items)
-        .map((reply) => (
-          <PostCard key={reply.postId} post={reply} />
-        ))}
-      {replies.data?.pages[0].items.length === 0 && <p className="text-muted-foreground">No replies yet.</p>}
-      <LoadMore query={replies} />
+      <section aria-labelledby="replies-heading" className="mt-2 overflow-hidden rounded-xl ring-1 ring-foreground/10">
+        <h2 id="replies-heading" className="border-b px-4 py-2 text-sm font-semibold">
+          Replies
+        </h2>
+        {canInteract && (
+          <div className="border-b bg-muted/50 p-4">
+            <Composer
+              inline
+              parentPostId={postId}
+              placeholder="Post your reply"
+              submitLabel="Reply"
+              onPosted={() => queryClient.invalidateQueries({ queryKey: ['replies', postId] })}
+            />
+          </div>
+        )}
+        {replies.isError && <p className="p-4 text-destructive">{errorMessage(replies.error)}</p>}
+        <div className="divide-y">
+          {replies.data?.pages
+            .flatMap((page) => page.items)
+            .map((reply) => (
+              <PostCard key={reply.postId} post={reply} variant="row" />
+            ))}
+        </div>
+        {replies.data?.pages[0].items.length === 0 && <p className="p-4 text-muted-foreground">No replies yet.</p>}
+        <div className="border-t empty:hidden">
+          <LoadMore query={replies} />
+        </div>
+      </section>
     </>
   );
 }

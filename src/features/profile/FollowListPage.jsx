@@ -1,13 +1,18 @@
-// A user's followers or following, newest first, paginated with "Load more".
+// A user's followers or following, newest first, paginated with "Load more". The title shows the count, from the same
+// ['profile', username] cache entry ProfilePage uses, so coming from the profile it's already there.
 import { Link, useParams } from 'react-router';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { listFollows } from '../../api/follows.js';
+import { getProfile } from '../../api/users.js';
 import { errorMessage } from '../../lib/format.js';
 import LoadMore from '../../components/LoadMore.jsx';
 
 export default function FollowListPage({ list }) {
   const { username } = useParams();
+  const profile = useQuery({ queryKey: ['profile', username.toLowerCase()], queryFn: () => getProfile(username) });
+  const count = list === 'followers' ? profile.data?.followerCount : profile.data?.followingCount;
+  const label = list === 'followers' ? (count === 1 ? 'Follower' : 'Followers') : 'Following';
 
   const follows = useInfiniteQuery({
     queryKey: ['follows', list, username.toLowerCase()],
@@ -25,7 +30,8 @@ export default function FollowListPage({ list }) {
           <Link to={`/${username}`} className="no-underline hover:underline">
             @{username}
           </Link>{' '}
-          · {list === 'followers' ? 'Followers' : 'Following'}
+          · {typeof count === 'number' && <span className="tabular-nums">{count} </span>}
+          {label}
         </CardTitle>
       </CardHeader>
       <CardContent>

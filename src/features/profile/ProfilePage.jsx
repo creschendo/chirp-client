@@ -11,13 +11,14 @@ import Feed from '../timeline/Feed.jsx';
 import { useMe } from '../auth/useMe.js';
 import { errorMessage, formatTime } from '../../lib/format.js';
 import EditProfileForm from './EditProfileForm.jsx';
-import FollowButtons from './FollowButtons.jsx';
+import FollowButton from './FollowButton.jsx';
 
 // tab: 'posts' or 'likes', set by the route.
 export default function ProfilePage({ tab = 'posts' }) {
   const { username } = useParams();
   const { data: me } = useMe();
-  const profile = useQuery({ queryKey: ['profile', username.toLowerCase()], queryFn: () => getProfile(username) });
+  const profileKey = ['profile', username.toLowerCase()];
+  const profile = useQuery({ queryKey: profileKey, queryFn: () => getProfile(username) });
 
   if (profile.isPending) return <p className="text-muted-foreground">Loading…</p>;
   if (profile.isError) return <p className="text-destructive">{errorMessage(profile.error)}</p>;
@@ -36,14 +37,15 @@ export default function ProfilePage({ tab = 'posts' }) {
           {user.bio && <p>{user.bio}</p>}
           <p className="text-sm text-muted-foreground">Joined {formatTime(user.createdAt)}</p>
           <p className="flex gap-4 text-sm">
-            <Link to={`/${user.username}/followers`} className="no-underline hover:underline">
-              Followers
+            <Link to={`/${user.username}/following`} className="text-muted-foreground no-underline hover:underline">
+              <span className="font-semibold text-foreground tabular-nums">{user.followingCount}</span> Following
             </Link>
-            <Link to={`/${user.username}/following`} className="no-underline hover:underline">
-              Following
+            <Link to={`/${user.username}/followers`} className="text-muted-foreground no-underline hover:underline">
+              <span className="font-semibold text-foreground tabular-nums">{user.followerCount}</span>{' '}
+              {user.followerCount === 1 ? 'Follower' : 'Followers'}
             </Link>
           </p>
-          {me && !isMe && <FollowButtons userId={user.userId} />}
+          {!isMe && <FollowButton user={user} me={me} profileKey={profileKey} />}
         </CardContent>
       </Card>
 

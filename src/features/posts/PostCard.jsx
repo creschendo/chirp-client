@@ -16,16 +16,20 @@ import { useMe } from '../auth/useMe.js';
 import { formatTime, errorMessage } from '../../lib/format.js';
 import ActionBar from './ActionBar.jsx';
 
-const box = (embedded) =>
-  embedded
-    ? 'mt-2 rounded-lg border p-3 text-sm'
-    : 'rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10';
+// variant: 'card' (feeds), 'focus' (the post a page is about: stronger ring, larger text) or 'row' (a reply in a
+// thread: no box of its own, the list around it draws the border and dividers). embedded overrides all three.
+const BOXES = {
+  card: 'rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10',
+  focus: 'rounded-xl bg-card p-5 text-card-foreground shadow-sm ring-1 ring-foreground/20',
+  row: 'bg-card px-4 py-3 text-card-foreground',
+};
+const box = (embedded, variant) => (embedded ? 'mt-2 rounded-lg border p-3 text-sm' : BOXES[variant]);
 
 // Hover highlight for a clickable card: a light grey wash (darker grey in dark mode, via the accent token).
 const clickable = 'cursor-pointer transition-colors hover:bg-accent/60';
 
 // linked: false for the post a page is about (its own page), which has nowhere to go.
-export default function PostCard({ post, embedded = false, linked = true }) {
+export default function PostCard({ post, embedded = false, linked = true, variant = 'card' }) {
   const { data: me } = useMe();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -58,7 +62,10 @@ export default function PostCard({ post, embedded = false, linked = true }) {
 
   if (post.deleted) {
     return (
-      <article className={cn(box(embedded), 'text-muted-foreground italic', linked && clickable)} {...clickProps}>
+      <article
+        className={cn(box(embedded, variant), 'text-muted-foreground italic', linked && clickable)}
+        {...clickProps}
+      >
         <Link to={postPath} className="text-muted-foreground no-underline hover:underline">
           This post was deleted.
         </Link>
@@ -69,7 +76,7 @@ export default function PostCard({ post, embedded = false, linked = true }) {
   const isMine = me && me.userId === post.author.userId;
 
   return (
-    <article className={cn(box(embedded), linked && clickable)} {...clickProps}>
+    <article className={cn(box(embedded, variant), linked && clickable)} {...clickProps}>
       {post.repost && !embedded && <RepostedBy repost={post.repost} me={me} />}
       <header className="flex items-baseline justify-between gap-2">
         <Link to={`/${post.author.username}`} className="truncate no-underline hover:underline">
@@ -80,12 +87,15 @@ export default function PostCard({ post, embedded = false, linked = true }) {
           {formatTime(post.createdAt)}
         </Link>
       </header>
-      {post.parentPostId && !embedded && (
+      {/* A row is a direct reply listed under its parent, so "replying to" would only repeat that. */}
+      {post.parentPostId && !embedded && variant !== 'row' && (
         <p className="text-sm text-muted-foreground">
           Replying to <Link to={`/posts/${post.parentPostId}`}>a post</Link>
         </p>
       )}
-      <p className="mt-2 break-words whitespace-pre-wrap">{post.content}</p>
+      <p className={cn('mt-2 break-words whitespace-pre-wrap', variant === 'focus' && !embedded && 'text-lg')}>
+        {post.content}
+      </p>
       {/* One level of quote is embedded; a quote inside it is only linked. */}
       {post.quotedPost && <PostCard post={post.quotedPost} embedded />}
       {embedded && post.quotedPostId && (

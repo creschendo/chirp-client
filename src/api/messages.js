@@ -28,3 +28,7 @@ export const addParticipants = (id, userIds) =>
   api(`/conversations/${id}/participants`, { method: 'POST', body: { userIds } });
 export const leaveConversation = (id) => api(`/conversations/${id}/participants/me`, { method: 'DELETE' });
 export const renameConversation = (id, name) => api(`/conversations/${id}`, { method: 'PATCH', body: { name } });
+
+// "Delete conversation" for you only: hides everything so far from you and clears your unread count. A direct chat
+// leaves your inbox until a new message arrives. Other members keep their history.
+export const clearConversation = (id) => api(`/conversations/${id}/clear`, { method: 'PUT' });

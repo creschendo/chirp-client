@@ -12,6 +12,8 @@ import { errorMessage } from '../../lib/format.js';
 
 // The search waits this long after the last keystroke, so typing "alice" is one request, not five.
 const DEBOUNCE_MS = 250;
+// With the box empty, at most this many people you follow are offered, so the list stays short; search finds the rest.
+const MAX_SUGGESTIONS = 5;
 
 function useDebounced(value, delay) {
   const [debounced, setDebounced] = useState(value);
@@ -43,7 +45,8 @@ export default function UserPicker({ me, selected, onChange, exclude = [] }) {
 
   const taken = new Set([me.userId, ...exclude, ...selected.map((user) => user.userId)]);
   const source = searching ? results : following;
-  const options = (source.data?.items ?? []).filter((user) => !taken.has(user.userId));
+  const available = (source.data?.items ?? []).filter((user) => !taken.has(user.userId));
+  const options = searching ? available : available.slice(0, MAX_SUGGESTIONS);
 
   function pick(user) {
     if (taken.has(user.userId)) return;

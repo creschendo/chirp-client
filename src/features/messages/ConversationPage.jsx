@@ -8,7 +8,14 @@ import { ArrowLeft, Settings, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
-import { deleteMessage, getConversation, listMessages, markConversationRead, sendMessage } from '../../api/messages.js';
+import {
+  clearConversation,
+  deleteMessage,
+  getConversation,
+  listMessages,
+  markConversationRead,
+  sendMessage,
+} from '../../api/messages.js';
 import RequireLogin from '../auth/RequireLogin.jsx';
 import { errorMessage, formatTime } from '../../lib/format.js';
 import { conversationTitle, senderName } from './names.js';
@@ -26,6 +33,18 @@ function Conversation({ id, me }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [showSettings, setShowSettings] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // After leaving a group or deleting a chat: forget this conversation's caches and go back to the inbox.
+  function backToInbox() {
+    queryClient.removeQueries({ queryKey: ['conversation', id] });
+    queryClient.removeQueries({ queryKey: ['messages', id] });
+    queryClient.invalidateQueries({ queryKey: ['conversations'] });
+    navigate('/messages');
+  }
+
+  // "Delete conversation" on a direct chat: for you only (the other person keeps it), see api/messages.js.
+  const remove = useMutation({ mutationFn: () => clearConversation(id), onSuccess: backToInbox });
 
   const conversation = useQuery({ queryKey: ['conversation', id], queryFn: () => getConversation(id) });
   const messages = useInfiniteQuery({
@@ -63,6 +82,7 @@ function Conversation({ id, me }) {
 
   const chat = conversation.data;
   const isGroup = chat.kind === 'group';
+  const otherName = chat.participants.find((user) => user.userId !== me.userId)?.displayName ?? 'The other person';
 
   return (
     <>
@@ -98,19 +118,36 @@ function Conversation({ id, me }) {
             <Settings aria-hidden="true" />
           </Button>
         )}
+        {!isGroup && (
+          <Button
+            variant={confirmDelete ? 'secondary' : 'ghost'}
+            size="icon"
+            className="text-muted-foreground"
+            aria-label="Delete conversation"
+            aria-expanded={confirmDelete}
+            title="Delete conversation"
+            onClick={() => setConfirmDelete(!confirmDelete)}
+          >
+            <Trash2 aria-hidden="true" />
+          </Button>
+        )}
       </header>
 
-      {isGroup && showSettings && (
-        <GroupSettings
-          conversation={chat}
-          me={me}
-          onLeft={() => {
-            queryClient.removeQueries({ queryKey: ['conversation', id] });
-            queryClient.removeQueries({ queryKey: ['messages', id] });
-            queryClient.invalidateQueries({ queryKey: ['conversations'] });
-            navigate('/messages');
-          }}
-        />
+      {isGroup && showSettings && <GroupSettings conversation={chat} me={me} onLeft={backToInbox} />}
+
+      {!isGroup && confirmDelete && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl p-4 ring-1 ring-foreground/10">
+          <p className="mr-auto text-sm">
+            Delete this conversation for you? {otherName} still has the messages. It comes back if they message you.
+          </p>
+          <Button variant="destructive" onClick={() => remove.mutate()} disabled={remove.isPending}>
+            Delete
+          </Button>
+          <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
+            Cancel
+          </Button>
+          {remove.isError && <p className="w-full text-sm text-destructive">{errorMessage(remove.error)}</p>}
+        </div>
       )}
 
       <section className="flex flex-col overflow-hidden rounded-xl ring-1 ring-foreground/10">

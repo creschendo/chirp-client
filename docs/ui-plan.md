@@ -202,6 +202,9 @@ lastActivityAt }`. Messages: `{ messageId, conversationId, sender, content, crea
     first; waits 250 ms after typing stops; Enter picks the top result). With the box empty it offers the first page
     of people you follow.
   - `MessageButton` on profiles opens (or creates) your direct chat.
+  - Deleting a direct chat (trash icon in its header, then a confirm bar): `PUT /conversations/:id/clear`, added to
+    chirp-service for this. It's for you only; the other person keeps the messages and it comes back if they write
+    again. Then back to the inbox. Groups have no delete: leaving is how one goes.
   - `names.js`: conversation titles ("Bob", "Bob, Carol and Dan", or the group's name) and sender names.
   - `useMessagesUnread`: the nav badge, summing `unreadCount` over the inbox's first 100 conversations. Anything that
     invalidates `['conversations']` refreshes it. The nav's icon links now share one `IconLink` in `Layout`.
@@ -292,5 +295,7 @@ Nothing here has been checked in a browser yet.
   chats), so the only way back is the profile's Message button.
 - Groups: no removing other members and no admins (both deferred on the backend). Leaving asks for confirmation;
   deleting a message doesn't.
+- Deleting a conversation from another tab leaves this tab's open copy showing until it refetches (real-time's
+  `conversation:removed` would fix it), and the inbox has no delete action of its own: you open the chat first.
 - `MAX_GROUP_SIZE` (20) is hard-coded in both `NewConversationPage` and `GroupSettings`, a third copy of the
   backend's limit. If they drift apart, the server's 400 still catches it.

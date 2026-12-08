@@ -8,6 +8,9 @@ import PostPage from './features/posts/PostPage.jsx';
 import ProfilePage from './features/profile/ProfilePage.jsx';
 import FollowListPage from './features/profile/FollowListPage.jsx';
 import BookmarksPage from './features/posts/BookmarksPage.jsx';
+import InboxPage from './features/messages/InboxPage.jsx';
+import NewConversationPage from './features/messages/NewConversationPage.jsx';
+import ConversationPage from './features/messages/ConversationPage.jsx';
 import NotificationsPage from './features/notifications/NotificationsPage.jsx';
 
 export const router = createBrowserRouter([
@@ -20,6 +23,9 @@ export const router = createBrowserRouter([
       { path: '/posts/:postId', element: <PostPage /> },
       { path: '/notifications', element: <NotificationsPage /> },
       { path: '/bookmarks', element: <BookmarksPage /> },
+      { path: '/messages', element: <InboxPage /> },
+      { path: '/messages/new', element: <NewConversationPage /> },
+      { path: '/messages/:conversationId', element: <ConversationPage /> },
       { path: '/:username', element: <ProfilePage /> },
       { path: '/:username/likes', element: <ProfilePage tab="likes" /> },
       { path: '/:username/followers', element: <FollowListPage list="followers" /> },

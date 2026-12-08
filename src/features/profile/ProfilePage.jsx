@@ -12,6 +12,7 @@ import { useMe } from '../auth/useMe.js';
 import { errorMessage, formatTime } from '../../lib/format.js';
 import EditProfileForm from './EditProfileForm.jsx';
 import FollowButton from './FollowButton.jsx';
+import MessageButton from '../messages/MessageButton.jsx';
 
 // tab: 'posts' or 'likes', set by the route.
 export default function ProfilePage({ tab = 'posts' }) {
@@ -45,7 +46,12 @@ export default function ProfilePage({ tab = 'posts' }) {
               {user.followerCount === 1 ? 'Follower' : 'Followers'}
             </Link>
           </p>
-          {!isMe && <FollowButton user={user} me={me} profileKey={profileKey} />}
+          {!isMe && (
+            <div className="flex flex-wrap items-center gap-2">
+              <FollowButton user={user} me={me} profileKey={profileKey} />
+              {me && <MessageButton user={user} />}
+            </div>
+          )}
         </CardContent>
       </Card>
 

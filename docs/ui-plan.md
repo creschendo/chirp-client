@@ -4,7 +4,7 @@ What chirp-service supports that the client doesn't use yet, as of milestones 4 
 minus real-time) and 6 (DMs, minus real-time). The client currently covers milestones 1–3: auth, profiles, posts
 with replies and quotes, follows, and both timelines.
 
-Steps 0–5 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
+Steps 0–6 are done; real-time is what's left. Work through the rest in the order at the bottom.
 
 ## 0. Adopt shadcn/ui (done)
 
@@ -157,7 +157,7 @@ Each item:
   "12 Following" and "3 Followers" links.
 - Not done: follower/following lists still have no per-row follow state or button.
 
-## 6. Messages
+## 6. Messages (done)
 
 Ten routes under `/conversations`, all needing login. Non-members get 404.
 
@@ -177,17 +177,36 @@ Ten routes under `/conversations`, all needing login. Non-members get 404.
 Inbox items: `{ conversationId, kind, name, participants (the others), lastMessage | null, unreadCount,
 lastActivityAt }`. Messages: `{ messageId, conversationId, sender, content, createdAt, deleted }`.
 
-- [ ] `api/messages.js` for the routes above.
-- [ ] `/messages`: the inbox. Name a direct chat after the other person and an unnamed group after its members;
+- [x] `api/messages.js` for the routes above.
+- [x] `/messages`: the inbox. Name a direct chat after the other person and an unnamed group after its members;
       show the last message preview and an unread count.
-- [ ] `/messages/:conversationId`: history with "load older" at the top (the API pages backwards), a send box, and
+- [x] `/messages/:conversationId`: history with "load older" at the top (the API pages backwards), a send box, and
       delete on your own messages. Call mark-read when it opens and after sending.
-- [ ] New conversation: pick one user for a direct chat (opens the existing one if any), several for a group
+- [x] New conversation: pick one user for a direct chat (opens the existing one if any), several for a group
       (optional name). Needs a way to find users. There's no user search route yet, so start with "message" on a
       profile page, which is enough for direct chats.
-- [ ] Group settings: rename, add members, leave (leaving removes it from your inbox).
-- [ ] An unread total in the nav (sum of the inbox's `unreadCount`, or a dedicated count route later).
-- [ ] Until real-time: poll the open conversation (~5–10 s) and the inbox (~30 s).
+- [x] Group settings: rename, add members, leave (leaving removes it from your inbox).
+- [x] An unread total in the nav (sum of the inbox's `unreadCount`, or a dedicated count route later).
+- [x] Until real-time: poll the open conversation (~5–10 s) and the inbox (~30 s).
+- Built, in `features/messages/`:
+  - `api/messages.js`: all ten routes.
+  - `InboxPage` (`/messages`, `['conversations', 'inbox']`, polled 30 s): title, last message ("You: …", and the
+    sender's name in groups), time, unread badge; unread rows bold.
+  - `ConversationPage` (`/messages/:conversationId`; `['conversation', id]` and `['messages', id]`, polled 5 s):
+    bubbles (yours right in solid black, theirs left in grey, the sender named above each run in a group), a scroll
+    box that sticks to the bottom for new messages and keeps your place when "Load older" adds history above, delete
+    on hover for your own (optimistic), a send box (Enter sends, Shift+Enter is a new line, a count near 1000).
+    Marks read when a newer message from someone else shows up; sending is already read.
+  - `NewConversationPage` (`/messages/new`) and `GroupSettings` (rename or clear, members, add, leave with a
+    confirm step) share `UserPicker`: type a username (looked up with `GET /users/:username`) or click someone you
+    follow, since there's no user search route.
+  - `MessageButton` on profiles opens (or creates) your direct chat.
+  - `names.js`: conversation titles ("Bob", "Bob, Carol and Dan", or the group's name) and sender names.
+  - `useMessagesUnread`: the nav badge, summing `unreadCount` over the inbox's first 100 conversations. Anything that
+    invalidates `['conversations']` refreshes it. The nav's icon links now share one `IconLink` in `Layout`.
+  - `features/auth/RequireLogin.jsx`: the logged-out redirect, used by the messages pages.
+- Not done: a new message scrolls you to the bottom even if you'd scrolled up to read; no day separators; a user
+  search route would make picking people easier.
 
 ## Later: real-time
 
@@ -204,3 +223,74 @@ reconnect.
 4. Likes tab and bookmarks page (4): mostly reusing `Feed`.
 5. Follow flag and counts (5): backend first, then the toggle.
 6. Messages (6): the largest piece; best done just before or with real-time.
+
+## Gaps and limitations (sections 3–6)
+
+Known shortcomings in what was built for notifications, likes and bookmarks, follows, the post page and messages.
+Nothing here has been checked in a browser yet.
+
+### Everywhere
+
+- No client tests, no ESLint config and no client CI workflow; only `npm run build` and Prettier have been run.
+- Errors show as inline red text under the control that failed. No toasts (`sonner`) and no loading skeletons:
+  pages show "Loading…".
+- Logged-out redirects are duplicated: the messages pages use `RequireLogin`, but `NotificationsPage` and
+  `BookmarksPage` have their own copies of the same check.
+- `/bookmarks`, `/notifications` and `/messages` shadow any user with that username (as `/posts` and `/login`
+  already did). The backend should reserve these names at registration.
+
+### Notifications
+
+- The open page doesn't pick up new notifications; the badge does, but the list only updates when you come back.
+- Opening the page marks everything up to the newest item read, including older ones on pages you never loaded,
+  because read state is a single time per user rather than a flag per notification.
+- Unread highlights last only for the current visit; after a refetch every row shows as read.
+- No grouping ("Bob and 3 others liked your post"); one row per action. Grouping is deferred on the backend too.
+- The embedded post has no engagement counts (the backend leaves them out), so you can't like or reply from the row;
+  clicking it opens the post.
+
+### Likes tab and bookmarks page
+
+- Unliking or unbookmarking from those lists flips the icon at once, but the post stays until the refetch finishes,
+  then drops out. There's no undo.
+- When a post was liked or bookmarked (`likedAt` / `bookmarkedAt`) isn't shown; only the post's own time is.
+
+### Follow state and counts
+
+- Follower/following lists have no follow button or "follows you" flag per row; the backend only adds `isFollowing`
+  to profiles.
+- Counts change optimistically only for your own follow or unfollow; other people's follows show on the next
+  refetch.
+- "Following" turns into "Unfollow" on hover, which touch screens don't have: a tap unfollows with no confirmation.
+- The count in a follow list's title comes from the profile query, so opening a list directly costs an extra
+  profile request.
+- The optimistic update skips the follower count when the server sends none (an older server without the new
+  fields). The flag can still bounce back in that case until the server is restarted with the new code.
+
+### Post page
+
+- Only direct replies are listed. There's no thread context above the post (its parent chain) and no nested replies
+  under each reply; the "Replying to a post" link is the only way up.
+- The quote box opened by the Quote button still uses the full card style. That's deliberate, because it posts a
+  new top-level post, but it's another card on a page that's busy already.
+
+### Messages
+
+- A new message scrolls you to the bottom even if you'd scrolled up to read older ones. A "new messages" pill would
+  be kinder.
+- No "new" divider at your last-read point, even though the conversation view returns `lastReadAt`. No day
+  separators either.
+- Message times are only in a hover tooltip (and for screen readers), so they can't be seen on touch screens.
+- Sending isn't optimistic: a message appears once the server replies. A failed send keeps your text in the box and
+  shows the error, with no retry button.
+- Polling refetches every loaded page of history every 5 s, so a long, scrolled-back conversation costs more each
+  time. Real-time replaces this.
+- The nav's unread total adds up the inbox's first 100 conversations only.
+- Picking people means typing an exact username or choosing from the first page of people you follow; there's no
+  user search route.
+- A direct chat opened from a profile but never used doesn't appear in the inbox (the backend hides empty direct
+  chats), so the only way back is the profile's Message button.
+- Groups: no removing other members and no admins (both deferred on the backend). Leaving asks for confirmation;
+  deleting a message doesn't.
+- `MAX_GROUP_SIZE` (20) is hard-coded in both `NewConversationPage` and `GroupSettings`, a third copy of the
+  backend's limit. If they drift apart, the server's 400 still catches it.

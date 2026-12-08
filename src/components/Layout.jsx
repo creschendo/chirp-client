@@ -1,11 +1,12 @@
 // Page frame: nav bar on top, the current route below, in one centered column.
 import { Link, Outlet, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, Bookmark } from 'lucide-react';
+import { Bell, Bookmark, MessageSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useMe } from '../features/auth/useMe.js';
 import { useUnreadCount } from '../features/notifications/useUnreadCount.js';
+import { useMessagesUnread } from '../features/messages/useMessagesUnread.js';
 import { logout } from '../api/auth.js';
 
 export default function Layout() {
@@ -28,11 +29,8 @@ export default function Layout() {
         {me ? (
           <>
             <NotificationsLink />
-            <Button variant="ghost" size="icon" asChild>
-              <Link to="/bookmarks" aria-label="Bookmarks" title="Bookmarks">
-                <Bookmark aria-hidden="true" />
-              </Link>
-            </Button>
+            <MessagesLink />
+            <IconLink to="/bookmarks" label="Bookmarks" Icon={Bookmark} />
             <Button variant="ghost" asChild>
               <Link to={`/${me.username}`}>@{me.username}</Link>
             </Button>
@@ -58,14 +56,24 @@ export default function Layout() {
   );
 }
 
-// Bell icon linking to /notifications, with the unread count on it (hidden at 0, capped at 99+).
 function NotificationsLink() {
   const { data: count = 0 } = useUnreadCount();
-  const label = count > 0 ? `Notifications (${count} unread)` : 'Notifications';
+  return <IconLink to="/notifications" label="Notifications" Icon={Bell} count={count} />;
+}
+
+function MessagesLink() {
+  const { data: count = 0 } = useMessagesUnread();
+  return <IconLink to="/messages" label="Messages" Icon={MessageSquare} count={count} />;
+}
+
+// An icon button linking to a page, with an unread count on it (hidden at 0, capped at 99+). The count is in the
+// accessible name, since the badge itself is hidden from screen readers.
+function IconLink({ to, label, Icon, count = 0 }) {
+  const name = count > 0 ? `${label} (${count} unread)` : label;
   return (
     <Button variant="ghost" size="icon" className="relative" asChild>
-      <Link to="/notifications" aria-label={label} title={label}>
-        <Bell aria-hidden="true" />
+      <Link to={to} aria-label={name} title={name}>
+        <Icon aria-hidden="true" />
         {count > 0 && (
           <Badge className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px] tabular-nums" aria-hidden="true">
             {count > 99 ? '99+' : count}

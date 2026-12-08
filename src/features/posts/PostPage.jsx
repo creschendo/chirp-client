@@ -1,6 +1,6 @@
 // A post, its direct replies (oldest first, paginated), and boxes to reply to or quote it.
-import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { getPost, listReplies } from '../../api/posts.js';
@@ -13,9 +13,16 @@ import LoadMore from '../../components/LoadMore.jsx';
 export default function PostPage() {
   const { postId } = useParams();
   const { data: me } = useMe();
+  const location = useLocation();
   const [quoting, setQuoting] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  // The action bar's Quote button links here with state { quote: true }, opening the quote box. Re-checked on every
+  // navigation: the page is reused when going from one post to another, and the box shouldn't stay open across them.
+  useEffect(() => {
+    setQuoting(location.state?.quote === true);
+  }, [location.key, location.state]);
 
   const post = useQuery({ queryKey: ['post', postId], queryFn: () => getPost(postId) });
   const replies = useInfiniteQuery({
@@ -32,7 +39,8 @@ export default function PostPage() {
 
   return (
     <>
-      <PostCard post={post.data} />
+      {/* The post this page is about: not clickable, there is nowhere further to go. */}
+      <PostCard post={post.data} linked={false} />
 
       {canInteract && (
         <div>

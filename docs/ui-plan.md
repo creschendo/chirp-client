@@ -4,7 +4,7 @@ What chirp-service supports that the client doesn't use yet, as of milestones 4 
 minus real-time) and 6 (DMs, minus real-time). The client currently covers milestones 1–3: auth, profiles, posts
 with replies and quotes, follows, and both timelines.
 
-Steps 0 and 1 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
+Steps 0–2 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
 
 ## 0. Adopt shadcn/ui (done)
 
@@ -49,7 +49,7 @@ The timeline API now returns reposts, and two existing components don't handle t
 
 Timeline items are post views plus `repost: { repostId, user, repostedAt }` for a repost, `null` for a plain post.
 
-## 2. Engagement action bar
+## 2. Engagement action bar (done)
 
 Every post view (not the embedded `quotedPost`) has:
 
@@ -59,23 +59,28 @@ engagement: { likeCount, repostCount, replyCount, quoteCount, liked, reposted, b
 
 `engagement` is `null` on deleted posts. Logged out, the counts are real and every flag is false.
 
-- [ ] `api/engagement.js`:
+- [x] `api/engagement.js`:
   - `like(postId)` / `unlike(postId)`: `POST` / `DELETE /posts/:id/like` → 204
   - `repost(postId)` / `unrepost(postId)`: `POST` (201 new / 200 existing, `{ repostId, repostedAt }`) /
     `DELETE /posts/:id/repost`
   - `bookmark(postId)` / `unbookmark(postId)`: `POST` / `DELETE /posts/:id/bookmark` → 204
   - All idempotent, so a double click is harmless. Liking/reposting/bookmarking a deleted post is 404; undoing
     always works.
-- [ ] Action bar in `PostCard` (not when `embedded` or deleted):
+- [x] Action bar in `PostCard` (not when `embedded` or deleted):
   - Reply count (links to the post page), repost toggle + count, quote count, like toggle + count, bookmark toggle
     (no count: bookmarks are private).
   - Highlighted from `liked` / `reposted` / `bookmarked`.
   - Logged out: show the counts, and make the buttons links to `/login`.
-- [ ] Cache updates. A toggle changes counts wherever the post appears. Pick one:
+- [x] Cache updates. A toggle changes counts wherever the post appears. Pick one:
   - **Simple:** invalidate `['timeline']`, `['post']`, `['replies']`, `['likes']` and `['bookmarks']` on success.
   - **Better for a like button:** optimistic update. Patch `engagement` on every cached copy of the post (it can
     be in several feeds, and twice in one), then roll back on error.
-- [ ] A repost should also refetch `['timeline']`: it adds an item to your profile feed and your followers' home
+- Built: `api/engagement.js`, `features/posts/useEngagement.js` (the optimistic toggles; on error it restores the
+  caches and refetches, since the snapshot can predate another toggle), `features/posts/ActionBar.jsx` (Lucide icons;
+  an action you've taken is a filled icon at full strength, no color; counts hidden at 0 and compact above 999 via
+  `formatCount`). The Quote button opens the post page with its quote box already open (`state: { quote: true }`).
+  Your own posts' Delete sits at the end of the bar. Liking refetches `['likes']`, bookmarking `['bookmarks']`.
+- [x] A repost should also refetch `['timeline']`: it adds an item to your profile feed and your followers' home
       feeds.
 
 ## 3. Notifications

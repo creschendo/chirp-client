@@ -7,6 +7,7 @@ import RegisterPage from './features/auth/RegisterPage.jsx';
 import PostPage from './features/posts/PostPage.jsx';
 import ProfilePage from './features/profile/ProfilePage.jsx';
 import FollowListPage from './features/profile/FollowListPage.jsx';
+import BookmarksPage from './features/posts/BookmarksPage.jsx';
 import NotificationsPage from './features/notifications/NotificationsPage.jsx';
 
 export const router = createBrowserRouter([
@@ -18,7 +19,9 @@ export const router = createBrowserRouter([
       { path: '/register', element: <RegisterPage /> },
       { path: '/posts/:postId', element: <PostPage /> },
       { path: '/notifications', element: <NotificationsPage /> },
+      { path: '/bookmarks', element: <BookmarksPage /> },
       { path: '/:username', element: <ProfilePage /> },
+      { path: '/:username/likes', element: <ProfilePage tab="likes" /> },
       { path: '/:username/followers', element: <FollowListPage list="followers" /> },
       { path: '/:username/following', element: <FollowListPage list="following" /> },
     ],

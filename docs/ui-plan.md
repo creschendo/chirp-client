@@ -4,7 +4,7 @@ What chirp-service supports that the client doesn't use yet, as of milestones 4 
 minus real-time) and 6 (DMs, minus real-time). The client currently covers milestones 1–3: auth, profiles, posts
 with replies and quotes, follows, and both timelines.
 
-Steps 0–3 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
+Steps 0–4 are done; nothing after them is built yet. Work through the rest in the order at the bottom.
 
 ## 0. Adopt shadcn/ui (done)
 
@@ -123,14 +123,20 @@ Each item:
 - Not done: the open page doesn't pick up new notifications until it's revisited (the badge does). Real-time, or
   polling the list, would fix that.
 
-## 4. Likes tab and bookmarks page
+## 4. Likes tab and bookmarks page (done)
 
-- [ ] `GET /users/:username/likes` (public; optional auth for your flags) → `{ items, nextCursor }`, post views
+- [x] `GET /users/:username/likes` (public; optional auth for your flags) → `{ items, nextCursor }`, post views
       with `likedAt`, newest like first. A Posts / Likes tab on `ProfilePage`, reusing `Feed` with query key
       `['likes', username]`.
-- [ ] `GET /users/me/bookmarks` (login) → the same shape with `bookmarkedAt`. A `/bookmarks` route plus a nav link,
+- [x] `GET /users/me/bookmarks` (login) → the same shape with `bookmarkedAt`. A `/bookmarks` route plus a nav link,
       reusing `Feed` with `['bookmarks']`. Every item has `bookmarked: true`. Unbookmarking should remove it from
       this list (invalidate or patch).
+- Built: `listLikes` / `listBookmarks` in `api/engagement.js`. The profile tabs are links, not shadcn `tabs`: each
+  is its own URL (`/:username` and `/:username/likes`), so a tab survives a reload and can be shared. `ProfilePage`
+  takes a `tab` prop from the route. `features/posts/BookmarksPage.jsx` at `/bookmarks` (logged out redirects to
+  `/login`), with a bookmark icon in the nav. Unliking or unbookmarking flips the icon at once and the post drops out
+  of the list when it refetches (`useEngagement` already invalidates `['likes']` / `['bookmarks']`). Deleting a post
+  now also refetches `['likes']` and `['bookmarks']`.
 - Route note: `/bookmarks`, `/notifications` and `/messages` are static paths, so they win over `/:username`
   (see `App.jsx`). The flip side: a user named `bookmarks` would have no reachable profile page, so the backend may
   want to reserve these usernames.

@@ -1,7 +1,7 @@
 // Page frame: nav bar on top, the current route below, in one centered column.
 import { Link, Outlet, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell } from 'lucide-react';
+import { Bell, Bookmark } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useMe } from '../features/auth/useMe.js';
@@ -28,6 +28,11 @@ export default function Layout() {
         {me ? (
           <>
             <NotificationsLink />
+            <Button variant="ghost" size="icon" asChild>
+              <Link to="/bookmarks" aria-label="Bookmarks" title="Bookmarks">
+                <Bookmark aria-hidden="true" />
+              </Link>
+            </Button>
             <Button variant="ghost" asChild>
               <Link to={`/${me.username}`}>@{me.username}</Link>
             </Button>

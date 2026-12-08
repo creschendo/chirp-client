@@ -1,15 +1,20 @@
+// A user's profile: the header card, your edit form if it's you, then a Posts / Likes tab pair. Each tab is its own URL
+// (/:username and /:username/likes), so it survives a reload and can be linked to; the tabs are links, not buttons.
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { getProfile } from '../../api/users.js';
 import { getProfileTimeline } from '../../api/timeline.js';
+import { listLikes } from '../../api/engagement.js';
 import Feed from '../timeline/Feed.jsx';
 import { useMe } from '../auth/useMe.js';
 import { errorMessage, formatTime } from '../../lib/format.js';
 import EditProfileForm from './EditProfileForm.jsx';
 import FollowButtons from './FollowButtons.jsx';
 
-export default function ProfilePage() {
+// tab: 'posts' or 'likes', set by the route.
+export default function ProfilePage({ tab = 'posts' }) {
   const { username } = useParams();
   const { data: me } = useMe();
   const profile = useQuery({ queryKey: ['profile', username.toLowerCase()], queryFn: () => getProfile(username) });
@@ -44,12 +49,53 @@ export default function ProfilePage() {
 
       {isMe && <EditProfileForm me={me} />}
 
-      <h2 className="mt-2 text-lg font-semibold">Posts</h2>
-      <Feed
-        queryKey={['timeline', 'profile', user.username.toLowerCase()]}
-        fetchPage={(cursor) => getProfileTimeline(user.username, cursor)}
-        emptyText="No posts yet."
-      />
+      <ProfileTabs username={user.username} tab={tab} />
+      {tab === 'likes' ? (
+        <Feed
+          key="likes"
+          queryKey={['likes', user.username.toLowerCase()]}
+          fetchPage={(cursor) => listLikes(user.username, cursor)}
+          emptyText="No likes yet."
+        />
+      ) : (
+        <Feed
+          key="posts"
+          queryKey={['timeline', 'profile', user.username.toLowerCase()]}
+          fetchPage={(cursor) => getProfileTimeline(user.username, cursor)}
+          emptyText="No posts yet."
+        />
+      )}
     </>
+  );
+}
+
+const TABS = [
+  { tab: 'posts', label: 'Posts', path: '' },
+  { tab: 'likes', label: 'Likes', path: '/likes' },
+];
+
+// An underlined tab row: the current tab in full-strength text with a bar under it, the other muted.
+function ProfileTabs({ username, tab }) {
+  return (
+    <nav aria-label="Profile sections" className="mt-2 flex gap-6 border-b">
+      {TABS.map((item) => {
+        const current = item.tab === tab;
+        return (
+          <Link
+            key={item.tab}
+            to={`/${username}${item.path}`}
+            aria-current={current ? 'page' : undefined}
+            className={cn(
+              '-mb-px border-b-2 pb-2 font-medium no-underline',
+              current
+                ? 'border-foreground text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

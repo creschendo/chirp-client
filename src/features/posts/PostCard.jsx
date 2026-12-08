@@ -48,9 +48,12 @@ export default function PostCard({ post, embedded = false, linked = true }) {
 
   const remove = useMutation({
     mutationFn: () => deletePost(post.postId),
-    // Refetch anything that shows this post: its own page, replies lists, and feeds (which hide deleted posts).
+    // Refetch anything that shows this post: its own page, replies lists, and feeds, likes and bookmarks (which hide
+    // deleted posts).
     onSuccess: () =>
-      queryClient.invalidateQueries({ predicate: (q) => ['post', 'replies', 'timeline'].includes(q.queryKey[0]) }),
+      queryClient.invalidateQueries({
+        predicate: (q) => ['post', 'replies', 'timeline', 'likes', 'bookmarks'].includes(q.queryKey[0]),
+      }),
   });
 
   if (post.deleted) {

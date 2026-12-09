@@ -19,14 +19,16 @@ The API URL defaults to `http://localhost:4000`; set `VITE_API_URL` in `.env` to
 
 ## Scripts
 
-| Script               | Purpose                                 |
-| -------------------- | --------------------------------------- |
-| `npm run dev`        | Dev server on port 5173 with hot reload |
-| `npm run build`      | Production build into `dist/`           |
-| `npm run preview`    | Serve the production build              |
-| `npm test`           | Run the tests once                      |
-| `npm run test:watch` | Run the tests on every change           |
-| `npm run format`     | Format with Prettier                    |
+| Script                 | Purpose                                 |
+| ---------------------- | --------------------------------------- |
+| `npm run dev`          | Dev server on port 5173 with hot reload |
+| `npm run build`        | Production build into `dist/`           |
+| `npm run preview`      | Serve the production build              |
+| `npm test`             | Run the tests once                      |
+| `npm run test:watch`   | Run the tests on every change           |
+| `npm run lint`         | ESLint                                  |
+| `npm run format`       | Format with Prettier                    |
+| `npm run format:check` | Check formatting without changing files |
 
 ## Structure
 
@@ -74,6 +76,18 @@ What's covered:
 - The notifications page and the nav badges.
 
 The messages pages, the post page, profiles and sign-up have no tests yet.
+
+## Lint and CI
+
+- `npm run lint` is ESLint 9 (`eslint.config.js`), set up like chirp-service: bug-catching rules only, since
+  formatting is Prettier's job. On top of `@eslint/js` recommended it has two React additions. `react-hooks` checks
+  the rules of hooks and effect dependency lists. `react/jsx-uses-vars` stops components used only in JSX from
+  counting as unused.
+- `.github/workflows/ci.yml` runs on pull requests and pushes to `main`, as three parallel jobs:
+  - format check and lint
+  - `npm test`
+  - `npm run build`
+- Node 22 (`.nvmrc`), installed with `npm ci` from the committed `package-lock.json`.
 
 ## Styling
 

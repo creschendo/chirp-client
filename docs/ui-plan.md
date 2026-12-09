@@ -234,9 +234,8 @@ Nothing here has been checked in a browser yet.
 
 ### Everywhere
 
-- No ESLint config and no client CI workflow. `npm test` (Vitest, see the README) covers the API client, the
-  optimistic toggles, Composer, PostCard, UserPicker, login and notifications, but not the messages, post, profile
-  or sign-up pages.
+- `npm test` (Vitest, see the README) covers the API client, the optimistic toggles, Composer, PostCard, UserPicker,
+  login and notifications, but not the messages, post, profile or sign-up pages. Lint and CI match chirp-service.
 - Errors show as inline red text under the control that failed. No toasts (`sonner`) and no loading skeletons:
   pages show "Loading…".
 - Logged-out redirects are duplicated: the messages pages use `RequireLogin`, but `NotificationsPage` and

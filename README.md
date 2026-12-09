@@ -19,12 +19,14 @@ The API URL defaults to `http://localhost:4000`; set `VITE_API_URL` in `.env` to
 
 ## Scripts
 
-| Script            | Purpose                                 |
-| ----------------- | --------------------------------------- |
-| `npm run dev`     | Dev server on port 5173 with hot reload |
-| `npm run build`   | Production build into `dist/`           |
-| `npm run preview` | Serve the production build              |
-| `npm run format`  | Format with Prettier                    |
+| Script               | Purpose                                 |
+| -------------------- | --------------------------------------- |
+| `npm run dev`        | Dev server on port 5173 with hot reload |
+| `npm run build`      | Production build into `dist/`           |
+| `npm run preview`    | Serve the production build              |
+| `npm test`           | Run the tests once                      |
+| `npm run test:watch` | Run the tests on every change           |
+| `npm run format`     | Format with Prettier                    |
 
 ## Structure
 
@@ -42,8 +44,36 @@ src/
   components/         shared UI (layout, "load more")
     ui/               shadcn/ui components (generated, then ours to edit)
   lib/                small helpers (formatting; utils.js has cn() for class names)
+  test/               test setup: MSW server, render helper, fixtures
   index.css           Tailwind + the theme tokens (colors, radius, font, dark mode)
 ```
+
+## Tests
+
+[Vitest](https://vitest.dev) with [React Testing Library](https://testing-library.com/react), in jsdom. `npm test`
+needs no running server: [MSW](https://mswjs.io) answers the API requests at the `fetch` level, so components go
+through the real `api/*.js` and `client.js` code.
+
+- Tests sit next to the code they cover: `PostCard.jsx` and `PostCard.test.jsx`.
+- `renderWithProviders(element, { me, path, route, routes })` from `src/test/render.jsx` renders inside a fresh
+  QueryClient and a memory router. `me` is the logged-in user (default `null`, logged out);
+  `router.state.location.pathname` shows where a click navigated to.
+- Each test adds the handlers it needs with ``server.use(http.get(`${API}/...`, handler))``. A request with no
+  handler fails the test.
+- `makeUser()` and `makePost()` in `src/test/fixtures.js` build API-shaped objects.
+- Find elements by role and accessible name (`getByRole('button', { name: 'Like' })`), the way a screen reader would.
+- jsdom is pinned to 26: version 27 needs Node 22.12 or newer.
+
+What's covered:
+
+- The API client: refresh-and-retry, the shared refresh, errors.
+- The formatting and naming helpers.
+- Optimistic engagement and follow toggles, including rollback.
+- Composer, PostCard and its action bar.
+- UserPicker, login and the login guard.
+- The notifications page and the nav badges.
+
+The messages pages, the post page, profiles and sign-up have no tests yet.
 
 ## Styling
 
